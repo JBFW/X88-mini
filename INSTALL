@@ -1,0 +1,99 @@
+
+0: Prepare environment:
+
+su -l
+enter default password "secret"
+
+Set time:
+ntpdate time.nist.gov
+
+Check tools:
+apt update
+apt install fdisk
+
+============================================================
+
+1. SD-card - /dev/mmcblk1, MMC storage - /dev/mmcblk2
+
+Just remember it
+
+============================================================
+
+2. Repartition MMC:
+
+fdisk /dev/mmcblk2
+
+** DO NOT DELETE 1 and 2 partition!!! DO NOT CHANGE IT SIZES !! **
+
+Delete 3, 4, etc., re-create 3 (300M size) and 4
+
+Part. 3 must be "Linux extended boot" type!
+Part. 2 must be any non-bootable type, for example "Microsoft basic data"
+
+Good result is:
+
+Device          Start       End   Sectors  Size Type                                                
+/dev/mmcblk2p1   8192     16383      8192    4M unknown                                             
+/dev/mmcblk2p2  16384     24575      8192    4M Microsoft basic data                                
+/dev/mmcblk2p3  24576    638975    614400  300M Linux extended boot                                 
+/dev/mmcblk2p4 638976 122140671 121501696 57.9G Linux filesystem                                    
+
+Write on disk and exit.
+
+ls -l /dev/mmcblk2p*                                                             
+brw-rw---- 1 root disk 179, 1 Oct 16 13:23 /dev/mmcblk2p1                                           
+brw-rw---- 1 root disk 179, 2 Oct 16 13:23 /dev/mmcblk2p2                                           
+brw-rw---- 1 root disk 179, 3 Oct 16 13:23 /dev/mmcblk2p3                                           
+brw-rw---- 1 root disk 179, 4 Oct 16 13:23 /dev/mmcblk2p4     
+
+============================================================
+
+3. Create filesystems on p3 & p4:
+
+mkfs.ext4 /dev/mmcblk2p3
+mkfs.ext4 /dev/mmcblk2p4
+
+============================================================
+
+4. Mount it:
+
+mkdir /mnt/3 /mnt/4
+mount /dev/mmcblk2p3 /mnt/3
+mount /dev/mmcblk2p4 /mnt/4
+
+============================================================
+
+5. Copy files from SD:
+
+cd /mnt/3
+tar xzf /boot.tgz
+
+cd /mnt/4
+
+mkdir -p boot dev dev/pts media mnt opt proc run srv sys tmp
+
+rsync -av /etc /mnt/4/
+rsync -av /home /mnt/4/
+rsync -av /root /mnt/4/
+rsync -av /usr /mnt/4/
+rsync -av /var /mnt/4/
+
+ln -s usr/bin bin
+ln -s usr/lib lib
+ln -s usr/sbin sbin
+
+Edit hostname:
+vi etc/hostname
+
+cd
+umount /mnt/3
+umount /mnt/4
+
+============================================================
+
+Remove SD-card and reset power.
+Search for new IP ang login.
+
+
+
+
